@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Predict Handwritten Number</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 30px;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-bottom: 28px;
+        }
+
+        .upload-area {
+            border: 2px dashed #94a3b8;
+            border-radius: 15px;
+            padding: 35px 20px;
+            cursor: pointer;
+            transition: 0.3s;
+            background: #f8fafc;
+        }
+
+        .upload-area:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .upload-icon {
+            font-size: 45px;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            color: #475569;
+            font-size: 16px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .preview-container {
+            display: none;
+            margin-top: 25px;
+        }
+
+        .preview-container h3 {
+            color: #334155;
+            margin-bottom: 12px;
+        }
+
+        #preview {
+            max-width: 280px;
+            max-height: 280px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            object-fit: contain;
+            background: #000;
+        }
+
+        .button {
+            margin-top: 25px;
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .button:hover {
+            background: #1d4ed8;
+        }
+
+        .button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            background: #f1f5f9;
+        }
+
+        .result h2 {
+            color: #475569;
+            margin-bottom: 10px;
+        }
+
+        .prediction {
+            font-size: 70px;
+            font-weight: bold;
+            color: #2563eb;
+            margin: 10px 0;
+        }
+
+        .confidence {
+            font-size: 18px;
+            color: #475569;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 20px;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .error {
+            display: none;
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .reset-button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .reset-button:hover {
+            background: #f1f5f9;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px 18px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Predict Handwritten Number</h1>
+
+        <p class="subtitle">
+            Upload an image of a handwritten digit and let the AI predict it.
+        </p>
+
+
+        <!-- Upload Area -->
+
+        <label for="imageInput" class="upload-area">
+
+            <div class="upload-icon">📷</div>
+
+            <div class="upload-text">
+                <strong>Click here to upload an image</strong>
+                <br>
+                PNG, JPG or JPEG
+            </div>
+
+        </label>
+
+        <input
+            type="file"
+            id="imageInput"
+            accept="image/png,image/jpeg,image/jpg"
+        >
+
+
+        <!-- Image Preview -->
+
+        <div class="preview-container" id="previewContainer">
+
+            <h3>Image Preview</h3>
+
+            <img
+                id="preview"
+                alt="Uploaded handwritten digit"
+            >
+
+        </div>
+
+
+        <!-- Predict Button -->
+
+        <button
+            id="predictButton"
+            class="button"
+            disabled
+        >
+            Predict Number
+        </button>
+
+
+        <!-- Loading -->
+
+        <div
+            id="loading"
+            class="loading"
+        >
+            🤖 AI is analyzing the image...
+        </div>
+
+
+        <!-- Error -->
+
+        <div
+            id="error"
+            class="error"
+        ></div>
+
+
+        <!-- Result -->
+
+        <div
+            id="result"
+            class="result"
+        >
+
+            <h2>Predicted Number</h2>
+
+            <div
+                id="prediction"
+                class="prediction"
+            >
+                -
+            </div>
+
+            <div
+                id="confidence"
+                class="confidence"
+            >
+                Confidence: -
+            </div>
+
+            <button
+                id="resetButton"
+                class="reset-button"
+            >
+                Upload Another Image
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        // =====================================================
+        // CONFIGURATION
+        // =====================================================
+
+        // FastAPI server address
+        const API_URL = "http://127.0.0.1:8000/predict";
+
+
+        // =====================================================
+        // GET HTML ELEMENTS
+        // =====================================================
+
+        const imageInput = document.getElementById("imageInput");
+
+        const preview = document.getElementById("preview");
+
+        const previewContainer =
+            document.getElementById("previewContainer");
+
+        const predictButton =
+            document.getElementById("predictButton");
+
+        const loading =
+            document.getElementById("loading");
+
+        const error =
+            document.getElementById("error");
+
+        const result =
+            document.getElementById("result");
+
+        const prediction =
+            document.getElementById("prediction");
+
+        const confidence =
+            document.getElementById("confidence");
+
+        const resetButton =
+            document.getElementById("resetButton");
+
+
+        // =====================================================
+        // IMAGE SELECTION
+        // =====================================================
+
+        imageInput.addEventListener("change", function () {
+
+            const file = imageInput.files[0];
+
+            if (!file) {
+                return;
+            }
+
+            // Check image type
+            if (!file.type.startsWith("image/")) {
+
+                showError(
+                    "Please select a valid image file."
+                );
+
+                imageInput.value = "";
+
+                return;
+            }
+
+
+            // Create image preview
+
+            const reader = new FileReader();
+
+            reader.onload = function (event) {
+
+                preview.src = event.target.result;
+
+                previewContainer.style.display = "block";
+
+                predictButton.disabled = false;
+
+                result.style.display = "none";
+
+                error.style.display = "none";
+            };
+
+            reader.readAsDataURL(file);
+
+        });
+
+
+        // =====================================================
+        // PREDICT BUTTON
+        // =====================================================
+
+        predictButton.addEventListener(
+            "click",
+            predictDigit
+        );
+
+
+        async function predictDigit() {
+
+            const file = imageInput.files[0];
+
+            if (!file) {
+
+                showError(
+                    "Please upload an image first."
+                );
+
+                return;
+            }
+
+
+            // Create FormData
+
+            const formData = new FormData();
+
+            formData.append("file", file);
+
+
+            // UI state
+
+            predictButton.disabled = true;
+
+            loading.style.display = "block";
+
+            error.style.display = "none";
+
+            result.style.display = "none";
+
+
+            try {
+
+                // Send image to FastAPI
+
+                const response = await fetch(
+                    API_URL,
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+                // Convert response to JSON
+
+                const data = await response.json();
+
+
+                // Check API response
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        "Prediction failed."
+                    );
+                }
+
+
+                // Display prediction
+
+                prediction.textContent =
+                    data.prediction;
+
+
+                confidence.textContent =
+                    `Confidence: ${data.confidence}%`;
+
+
+                result.style.display = "block";
+
+            }
+
+            catch (err) {
+
+                console.error(err);
+
+                showError(
+                    "Unable to connect to the API. " +
+                    "Make sure FastAPI is running at " +
+                    API_URL
+                );
+
+            }
+
+            finally {
+
+                loading.style.display = "none";
+
+                predictButton.disabled = false;
+
+            }
+
+        }
+
+
+        // =====================================================
+        // ERROR FUNCTION
+        // =====================================================
+
+        function showError(message) {
+
+            error.textContent = message;
+
+            error.style.display = "block";
+
+        }
+
+
+        // =====================================================
+        // RESET
+        // =====================================================
+
+        resetButton.addEventListener(
+            "click",
+            function () {
+
+                imageInput.value = "";
+
+                preview.src = "";
+
+                previewContainer.style.display =
+                    "none";
+
+                result.style.display =
+                    "none";
+
+                error.style.display =
+                    "none";
+
+                predictButton.disabled =
+                    true;
+
+            }
+        );
+
+    </script>
+
+</body>
+</html>
